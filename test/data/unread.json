@@ -1,0 +1,88 @@
+{
+  "base": {
+    "commit": "c413018e7da0597f40e912a8e164a862f51d6c17",
+    "name": "main",
+    "tree": "125c755c673851f197367553d77feae98672fa46"
+  },
+  "changed": {
+    "files": 1,
+    "lines": 2,
+    "paths": [
+      "shop/report.py"
+    ]
+  },
+  "checks": [
+    {
+      "added": [],
+      "base": {
+        "failed": 0,
+        "how": [
+          "overlay"
+        ],
+        "known": false,
+        "ms": 650,
+        "parts": 2,
+        "passed": 5,
+        "ran": 2,
+        "skipped": 0,
+        "tree": "125c755c673851f197367553d77feae98672fa46",
+        "watched": true
+      },
+      "broke": [],
+      "change": {
+        "failed": 0,
+        "how": [
+          "overlay"
+        ],
+        "known": false,
+        "ms": 311,
+        "parts": 2,
+        "passed": 5,
+        "ran": 0,
+        "skipped": 0,
+        "tree": "13c477165a9f7719bed7624fd585bcc01b99eb8e",
+        "watched": true
+      },
+      "counts": {
+        "added": 0,
+        "broke": 0,
+        "fixed": 0,
+        "flaky": 0,
+        "gone": 0,
+        "new_failing": 0,
+        "not_run": 0,
+        "same": 5,
+        "skipped": 0,
+        "still_failing": 0,
+        "weakened": 0
+      },
+      "fixed": [],
+      "flaky": [],
+      "found_in": "pyproject.toml",
+      "gone": [],
+      "name": "test",
+      "names_tests": true,
+      "new_failing": [],
+      "run": "python3 -m pytest -q -rA",
+      "skipped": [],
+      "split": true,
+      "still_failing": [],
+      "weakened": []
+    }
+  ],
+  "decision": "REVIEW",
+  "look": 1,
+  "ms": 1208,
+  "note": "Not signed, and run where the change was made: the author's own look, not a verdict. `temsel verify`, by someone else, rules.",
+  "reasons": [
+    {
+      "code": "unread",
+      "text": "1 changed file was never opened by the tests"
+    }
+  ],
+  "signed": false,
+  "tree": "13c477165a9f7719bed7624fd585bcc01b99eb8e",
+  "unread": [
+    "shop/report.py"
+  ]
+}
