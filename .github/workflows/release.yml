@@ -1,0 +1,47 @@
+# A release of the action, started by hand: Actions > release > Run workflow.
+#
+# It tags the main branch as it is: v1.0.0, which never moves again, and v1,
+# which is moved to it. `uses: temsel/action@v1` then gets this release.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version, as 1.0.0. Empty takes the one in package.json.
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only the main branch is released
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this on main, not on $GITHUB_REF_NAME."
+          exit 1
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm test
+      - id: tag
+        env:
+          VERSION: ${{ inputs.version }}
+        run: tools/release.sh "$VERSION"
+      - name: The release on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          MAJOR: ${{ steps.tag.outputs.major }}
+        run: |
+          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+          {
+            echo "### Released $TAG"
+            echo
+            echo "\`uses: temsel/action@$MAJOR\` now gets this release."
+          } >> "$GITHUB_STEP_SUMMARY"
