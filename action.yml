@@ -1,0 +1,55 @@
+name: Temsel
+description: >-
+  Says on a pull request what the change broke, which tests it weakened or took
+  away, and which changed files no test opened.
+author: Temsel
+branding:
+  icon: filter
+  color: red
+inputs:
+  run:
+    description: >-
+      The command that runs the tests, in place of the one Temsel finds
+      (pytest, cargo test, go test, npm test, make test).
+    required: false
+    default: ""
+  base:
+    description: >-
+      The commit, branch or tag to compare with. Default: what the pull
+      request would be merged into.
+    required: false
+    default: ""
+  fail-on:
+    description: >-
+      Which conclusion makes this step fail: `block` (only BLOCK), `review`
+      (BLOCK and REVIEW) or `never`.
+    required: false
+    default: block
+  comment:
+    description: >-
+      Write the conclusion as one comment on the pull request, and keep that
+      comment up to date. Needs `pull-requests: write`.
+    required: false
+    default: "true"
+  working-directory:
+    description: The repository to look at, if it is not the workspace.
+    required: false
+    default: ""
+  version:
+    description: Which release of Temsel to use, as `0.2.0`. Default, the latest.
+    required: false
+    default: ""
+  github-token:
+    description: The token the comment is written with.
+    required: false
+    default: ${{ github.token }}
+outputs:
+  decision:
+    description: "`ALLOW`, `REVIEW` or `BLOCK`. Empty when there was no change to judge."
+  json:
+    description: The path of a file with everything Temsel said, as JSON.
+  comment-url:
+    description: The address of the comment, if one was written.
+runs:
+  using: node24
+  main: src/main.js

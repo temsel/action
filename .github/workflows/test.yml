@@ -1,0 +1,96 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # The action without Temsel and without GitHub: both are stand-ins.
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm test
+
+  # The action with the Temsel of the latest release, on small changes whose answer is known.
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - run: python3 -m pip install pytest
+      - run: npm run e2e
+
+  # The same, started by the runner as a step, the way others use it.
+  step:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        change: [allow, block, weakened]
+        include:
+          - change: allow
+            decision: ALLOW
+          - change: block
+            decision: BLOCK
+          - change: weakened
+            decision: REVIEW
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - run: python3 -m pip install pytest
+      - run: test/scenario.sh "${{ matrix.change }}" "$RUNNER_TEMP/shop"
+      - id: temsel
+        uses: ./
+        with:
+          working-directory: ${{ runner.temp }}/shop
+          base: main
+          comment: false
+          fail-on: never
+      - name: The conclusion is the one that is known
+        env:
+          DECISION: ${{ steps.temsel.outputs.decision }}
+          JSON: ${{ steps.temsel.outputs.json }}
+          WANT: ${{ matrix.decision }}
+        run: |
+          test "$DECISION" = "$WANT"
+          test -s "$JSON"
+          temsel --version
+
+  # Temsel on the pull requests of this repository itself: a real pull request,
+  # checked out the usual way, with the comment written.
+  temsel:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: ./
