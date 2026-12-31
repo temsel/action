@@ -128,6 +128,12 @@ again for a change that breaks one line of the package in 20 s.
 ## Limits
 
 - **Linux and macOS runners.** There is no Temsel for Windows yet.
+- **On GitHub's own Linux runners one setting of the machine is changed**
+  (`kernel.apparmor_restrict_unprivileged_userns=0`), so that Temsel can show
+  the tests the directory without the change in the same place, and need not
+  copy it. Those machines are thrown away after the job. A self-hosted runner
+  is left as it is; there Temsel works on a copy where it has to, which is
+  slower.
 - **`UNREAD` is said on Linux only.** On macOS, Temsel cannot note which files
   the tests open, so every test file is run each time and `UNREAD` is left out.
 - **A pull request from a fork gets no comment.** GitHub gives its token no

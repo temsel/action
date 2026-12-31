@@ -120,6 +120,10 @@ GitHub 的机器上，两次运行之间不会记住任何结果。
 ## 限制
 
 - **只支持 Linux 和 macOS 的机器。**Temsel 还没有 Windows 版。
+- **在 GitHub 自己的 Linux 机器上会改一项系统设置**
+  （`kernel.apparmor_restrict_unprivileged_userns=0`），这样 Temsel 才能在原地给测试
+  看“没有这次改动”的目录，而不用复制一份。这些机器用完就销毁。自建的机器不会被改动；
+  在那里 Temsel 在必要时用复制的办法，会慢一些。
 - **`UNREAD` 只在 Linux 上有。**在 macOS 上 Temsel 无法知道测试打开了哪些文件，
   所以每次都跑全部测试文件，也不报 `UNREAD`。
 - **来自 fork 的 PR 没有评论。**GitHub 不给它的令牌写权限。结论在运行摘要和文件
