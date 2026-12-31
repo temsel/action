@@ -74,6 +74,26 @@ async function install(version) {
   return program;
 }
 
+/**
+ * Temsel shows the tests the directory without the change in the same place,
+ * by laying the other files over it for one command. A program without root
+ * needs a namespace of its own for that, which Ubuntu refuses since 24.04.
+ * GitHub's own runners are machines for one job, with root for the asking,
+ * so there it is allowed again. Any other machine is left as it is: Temsel
+ * then works on a copy of the directory, which is slower.
+ */
+function allowOverlay() {
+  if (process.platform !== 'linux' || env.RUNNER_ENVIRONMENT !== 'github-hosted') return;
+  const knob = '/proc/sys/kernel/apparmor_restrict_unprivileged_userns';
+  try {
+    if (fs.readFileSync(knob, 'utf8').trim() !== '1') return;
+  } catch {
+    return;
+  }
+  const set = spawnSync('sudo', ['-n', 'sysctl', '-q', '-w', 'kernel.apparmor_restrict_unprivileged_userns=0'], { stdio: 'ignore' });
+  if (set.status === 0) say('this runner now lets a program without root have namespaces of its own (kernel.apparmor_restrict_unprivileged_userns=0)');
+}
+
 async function api(method, url, token, body) {
   const answer = await fetch(url, {
     method,
@@ -139,6 +159,7 @@ async function main() {
   const version = spawnSync(program, ['--version'], { encoding: 'utf8' }).stdout.trim();
   say(`${version} at ${program}`);
 
+  allowOverlay();
   const found = base.find({ dir, wish: input('base'), eventName: env.GITHUB_EVENT_NAME, event, sha: env.GITHUB_SHA, token });
   if (found.note) say(`::warning title=Temsel::${found.note}`);
 
@@ -173,8 +194,8 @@ async function main() {
 
   // How it was run, for whoever wonders why it took long or says less than expected.
   for (const check of result.checks || []) {
-    const change = check.change || {};
-    say(`how: ${(change.how || []).join(', ') || 'in place'}; which files the tests open ${change.watched ? 'was noted' : 'could not be noted'}`);
+    const how = (side) => ((check[side] || {}).how || []).join(', ') || 'not run';
+    say(`how: without the change ${how('base')}, with it ${how('change')}; which files the tests open ${(check.change || {}).watched ? 'was noted' : 'could not be noted'}`);
   }
   say('');
   say(render.text(result));
