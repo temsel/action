@@ -143,3 +143,6 @@ GitHub 的机器上，两次运行之间不会记住任何结果。
 $ npm test        # 测试 Temsel 外面的这层 Action；Temsel 和 GitHub 用替身
 $ npm run e2e     # 用真正的 Temsel，跑 test/scenario.sh 里的改动；需要 python3 和 pytest
 ```
+
+发布是手动触发的：**Actions > release > Run workflow**，在 `main` 上运行。它把 `main`
+标记为 `v1.0.0`（`package.json` 里的版本，或者你填的版本），并把 `v1` 指向它。

@@ -158,3 +158,7 @@ runner starts.
 $ npm test        # the action around Temsel; Temsel and GitHub are stand-ins
 $ npm run e2e     # with the real Temsel, on the changes of test/scenario.sh; needs python3 with pytest
 ```
+
+A release is made by hand: **Actions > release > Run workflow**, on `main`. It
+tags `main` as `v1.0.0` (the version in `package.json`, or the one you type)
+and moves `v1` to it.
