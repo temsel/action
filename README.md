@@ -119,10 +119,12 @@ With pytest on Linux, the second time only the test files that read a changed
 file are run, and both runs are spread over the cores of the runner. On a
 runner nothing is remembered from one run to the next.
 
-Measured on a 4-core Linux machine (not a GitHub runner):
-[commit-check](https://github.com/commit-check/commit-check), 2538 tests,
-takes 57 to 65 s in its own run. Temsel runs all of it once in 22 s, and
-again for a change that breaks one line of the package in 20 s.
+Measured on a 4-core Linux machine (not a GitHub runner) with
+[commit-check](https://github.com/commit-check/commit-check), 2538 tests in 21
+files: its own test run takes 58 s. This action, on a change that breaks one
+line of the package and edits two test files to agree, takes 81 s and says
+`BLOCK` with 1 test broken and 4 weakened. A change that no test reads, such
+as one to the README, costs the run without the change and little more.
 [More](https://github.com/temsel/temsel/blob/main/docs/first-run.md#what-was-measured).
 
 ## Limits

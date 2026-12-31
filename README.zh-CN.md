@@ -111,10 +111,11 @@ Temsel 通过查看仓库来确定测试怎么跑：pytest、`cargo test`、`go 
 第二遍只跑读过被改动文件的那些测试文件，两遍都会分摊到机器的多个核上。
 GitHub 的机器上，两次运行之间不会记住任何结果。
 
-在一台 4 核 Linux 机器上测得（不是 GitHub 的机器）：
-[commit-check](https://github.com/commit-check/commit-check) 有 2538 个测试，
-它自己跑一遍要 57 到 65 秒。Temsel 全部跑一遍用 22 秒，对一个弄坏了包里一行代码的
-改动再跑一遍用 20 秒。
+在一台 4 核 Linux 机器上（不是 GitHub 的机器）用
+[commit-check](https://github.com/commit-check/commit-check) 测得（21 个文件里 2538 个测试）：
+它自己跑一遍测试要 58 秒。对一个弄坏了包里一行代码、又改了两个测试文件来配合的改动，
+这个 Action 用了 81 秒，结论是 `BLOCK`：1 个测试被弄坏，4 个被削弱。
+没有测试读到的改动（比如只改 README），只需要“不带改动”的那一遍，再多一点点。
 [更多数据](https://github.com/temsel/temsel/blob/main/docs/first-run.md#what-was-measured)。
 
 ## 限制
