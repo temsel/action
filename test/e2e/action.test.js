@@ -99,6 +99,36 @@ test('a change that no test reads is given no ALLOW', () => {
   }
 });
 
+test('a fix whose new test fails without it is said to be shown by that test', () => {
+  const done = act('fix');
+  assert.equal(done.code, 0, done.log);
+  assert.equal(done.outputs.decision, 'ALLOW', done.log);
+  const check = JSON.parse(fs.readFileSync(done.outputs.json, 'utf8')).checks[0];
+  // Temsel from 0.2.3 on runs the tests of the change without the rest of it.
+  if (check.without_change) {
+    assert.match(done.summary, /<summary>1 test that the change adds or edits fails without the rest of it<\/summary>/);
+    assert.match(done.summary, /test_show_less_than_nothing`\]\([^)]*test_money\.py#L13\)/);
+    assert.match(done.summary, /<summary>1 new test passes without the rest of the change too<\/summary>/);
+    assert.match(done.log, /^proof     1 test that the change adds or edits fails without the rest of it$/m);
+  } else {
+    assert.doesNotMatch(done.summary, /without the rest of/);
+  }
+});
+
+test('new tests that pass without the change too are a reason to look, and the step passes', () => {
+  const done = act('noproof');
+  assert.equal(done.code, 0, done.log);
+  const check = JSON.parse(fs.readFileSync(done.outputs.json, 'utf8')).checks[0];
+  if (check.without_change) {
+    assert.equal(done.outputs.decision, 'REVIEW', done.log);
+    assert.match(done.summary, /<b>NO PROOF<\/b> · 1 new test passes without the rest of the change too/);
+    assert.match(done.summary, /- `tests\/test_cart\.py::test_total_of_one`/);
+    assert.equal(act('noproof', { 'fail-on': 'review' }).code, 1);
+  } else {
+    assert.equal(done.outputs.decision, 'ALLOW', done.log);
+  }
+});
+
 test('what earlier steps left in the directory is not taken for the change', () => {
   const done = act('docs', {}, {
     before(repo) {

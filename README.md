@@ -68,13 +68,17 @@ a `temsel.toml` says. If it finds nothing, or not what you want:
 - **The same in the summary of the run**, also where no comment can be written.
 - **Marks on the changed files**: a broken test at its line, a weakened test, a
   file that no test opened.
+- **Whether the tests of the change need the change** (Temsel 0.2.3 on): the
+  tests that the pull request adds or edits are run once more without the rest
+  of it. Those that fail there are counted, with what they said: the change is
+  what makes them pass. New tests that pass there too are named.
 - **A failed step on `BLOCK`.** `REVIEW` passes, and says in the comment what a
   person should look at. `fail-on` changes that.
 
 | Conclusion | Means |
 |---|---|
 | `ALLOW` | tests that read what the change touches ran on it: nothing that passed is broken, no test was taken away or weakened, every changed file of code was opened by a test |
-| `REVIEW` | a person should look: a test was changed and its old form fails (`WEAKENED`), a test is gone or skipped, a test is flaky, or a changed file was opened by no test (`UNREAD`) |
+| `REVIEW` | a person should look: a test was changed and its old form fails (`WEAKENED`), a test is gone or skipped, a test is flaky, every new test passes without the rest of the change too (`NO PROOF`), or a changed file was opened by no test (`UNREAD`) |
 | `BLOCK` | a test that passes without the change fails with it (`BROKE`), or a test that the change adds fails (`NEW FAIL`) |
 | nothing to judge | no test reads what the change touches (only a workflow file, say), so the tests say nothing about it. No conclusion is given, and the step passes. From Temsel 0.2.2 on |
 
