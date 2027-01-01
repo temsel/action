@@ -1,0 +1,3 @@
+# Changes
+
+- The shop opens.

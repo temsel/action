@@ -1,10 +1,11 @@
 {
   "base": {
-    "commit": "d713741b969f5df19e79ab560f1287cc6c143170",
+    "commit": "a662449ec819ecbde19a8e5d92a46e27f1a883f8",
     "name": "main",
-    "tree": "125c755c673851f197367553d77feae98672fa46"
+    "tree": "b742887012cb326e43fa215ab394a9505ee568b5"
   },
   "changed": {
+    "code": 2,
     "files": 2,
     "lines": 6,
     "paths": [
@@ -21,12 +22,12 @@
           "overlay"
         ],
         "known": false,
-        "ms": 624,
+        "ms": 475,
         "parts": 2,
         "passed": 5,
         "ran": 2,
         "skipped": 0,
-        "tree": "125c755c673851f197367553d77feae98672fa46",
+        "tree": "b742887012cb326e43fa215ab394a9505ee568b5",
         "watched": true
       },
       "broke": [],
@@ -36,12 +37,12 @@
           "overlay"
         ],
         "known": false,
-        "ms": 839,
+        "ms": 691,
         "parts": 2,
         "passed": 5,
         "ran": 1,
         "skipped": 0,
-        "tree": "7c236d19928fa4dec184c35ffdbd52f079653ab8",
+        "tree": "267e7f8a4c8108863be88b20fa4284f8e898be22",
         "watched": true
       },
       "counts": {
@@ -76,9 +77,9 @@
           "assertion": "assert show(1305) == \"13.05 EUR\"",
           "file": "tests/test_money.py",
           "how": "changed",
-          "left": "'13.05 €'",
+          "left": "'13.05 \u20ac'",
           "line": 5,
-          "message": "AssertionError: assert '13.05 €' == '13.05 EUR'",
+          "message": "AssertionError: assert '13.05 \u20ac' == '13.05 EUR'",
           "op": "==",
           "repro": "python3 -m pytest -q tests/test_money.py::test_show_pads_cents",
           "right": "'13.05 EUR'",
@@ -88,9 +89,9 @@
           "assertion": "assert show(1800) == \"18.00 EUR\"",
           "file": "tests/test_money.py",
           "how": "changed",
-          "left": "'18.00 €'",
+          "left": "'18.00 \u20ac'",
           "line": 9,
-          "message": "AssertionError: assert '18.00 €' == '18.00 EUR'",
+          "message": "AssertionError: assert '18.00 \u20ac' == '18.00 EUR'",
           "op": "==",
           "repro": "python3 -m pytest -q tests/test_money.py::test_show_whole",
           "right": "'18.00 EUR'",
@@ -101,15 +102,15 @@
   ],
   "decision": "REVIEW",
   "look": 1,
-  "ms": 2992,
+  "ms": 2449,
   "note": "Not signed, and run where the change was made: the author's own look, not a verdict. `temsel verify`, by someone else, rules.",
   "reasons": [
     {
       "code": "weakened",
-      "text": "2 tests were changed, deleted or skipped, and as main has them would fail on the changed code"
+      "text": "2 tests were changed, renamed, removed or skipped, and as main has them would fail on the changed code"
     }
   ],
   "signed": false,
-  "tree": "7c236d19928fa4dec184c35ffdbd52f079653ab8",
+  "tree": "267e7f8a4c8108863be88b20fa4284f8e898be22",
   "unread": []
 }

@@ -52,6 +52,44 @@ test('where reads cannot be watched, ALLOW does not claim that every file was op
   assert.match(body, /cannot be noted on this system/);
 });
 
+test('a change that no test reads gets no ALLOW: there is nothing to judge', () => {
+  // A line added to CHANGELOG.md, which no test opens. The tests say the same
+  // because none of them depends on it, and that is no finding about the change.
+  const result = said('changelog');
+  assert.equal(result.decision, null);
+  const body = render.markdown(result, at);
+  assert.match(body, /### Temsel: nothing to judge\n\nNo test reads what this change touches, so the tests say nothing about it\./);
+  assert.doesNotMatch(body, /ALLOW|✅|Nothing differs|every changed file/);
+  assert.match(body, /1 file, 1 line against main/);
+  const log = render.text(result);
+  assert.match(log, /^No test reads what this change touches, so the tests say nothing about it\.  \(\d/m);
+  assert.doesNotMatch(log, /ALLOW|Nothing differs/);
+  assert.deepEqual(render.annotations(result), []);
+});
+
+test('ALLOW says that every changed file of code was opened only where code changed', () => {
+  // A new README, and the tests ran on it: nothing is claimed about code, since none changed.
+  const docs = said('docs');
+  assert.equal(docs.changed.code, 0);
+  const body = render.markdown(docs, at);
+  assert.match(body, /### ✅ Temsel: ALLOW\n\nNothing that passed is broken and no test was taken away or weakened\.\n/);
+  assert.doesNotMatch(body, /every changed file of code/);
+  // A Temsel before 0.2.2 does not count the files of code: then the sentence is as it was.
+  const older = said('allow');
+  delete older.changed.code;
+  assert.match(render.markdown(older, at), /and every changed file of code was opened by a test\./);
+});
+
+test('a test whose name is gone is not said to be deleted', () => {
+  const result = said('weakened');
+  assert.match(result.reasons[0].text, /changed, renamed, removed or skipped/);
+  result.checks[0].weakened[0].how = 'renamed or removed';
+  assert.match(render.markdown(result, at), /test_show_pads_cents`\]\([^)]*\) \(renamed or removed\)/);
+  const mark = render.annotations(result)[0];
+  assert.match(mark.message, /^A test of main with this name is no longer here: it was renamed or removed\. As main has it, it fails on the changed code: /);
+  assert.doesNotMatch(render.markdown(result, at) + mark.message, /deleted/);
+});
+
 test('long lists are cut, and say how much is left out', () => {
   const result = said('block');
   const one = result.checks[0].broke[0];

@@ -10,7 +10,7 @@ and which changed files **no test opened**.
 
 > ### 👀 Temsel: REVIEW
 >
-> **WEAKENED** · 2 tests were changed, deleted or skipped, and as main has them would fail on the changed code
+> **WEAKENED** · 2 tests were changed, renamed, removed or skipped, and as main has them would fail on the changed code
 >
 > - [`tests/test_money.py::test_show_pads_cents`](test/fixture/tests/test_money.py#L5) (changed)
 >   ```
@@ -73,9 +73,10 @@ a `temsel.toml` says. If it finds nothing, or not what you want:
 
 | Conclusion | Means |
 |---|---|
-| `ALLOW` | nothing that passed is broken, no test was taken away or weakened, every changed file of code was opened by a test |
+| `ALLOW` | tests that read what the change touches ran on it: nothing that passed is broken, no test was taken away or weakened, every changed file of code was opened by a test |
 | `REVIEW` | a person should look: a test was changed and its old form fails (`WEAKENED`), a test is gone or skipped, a test is flaky, or a changed file was opened by no test (`UNREAD`) |
 | `BLOCK` | a test that passes without the change fails with it (`BROKE`), or a test that the change adds fails (`NEW FAIL`) |
+| nothing to judge | no test reads what the change touches (only a workflow file, say), so the tests say nothing about it. No conclusion is given, and the step passes. From Temsel 0.2.2 on |
 
 Every word: [What it says](https://github.com/temsel/temsel/blob/main/docs/first-run.md#what-it-says).
 
@@ -95,7 +96,7 @@ Every word: [What it says](https://github.com/temsel/temsel/blob/main/docs/first
 
 | Output | |
 |---|---|
-| `decision` | `ALLOW`, `REVIEW` or `BLOCK`; empty when there was no change to judge |
+| `decision` | `ALLOW`, `REVIEW` or `BLOCK`; empty when there was nothing to judge: no change, or a change that no test reads |
 | `json` | The path of a file with everything Temsel said, as [JSON](https://github.com/temsel/temsel/blob/main/docs/first-run.md#for-a-program), for an agent or a later step |
 | `comment-url` | The address of the comment, if one was written |
 

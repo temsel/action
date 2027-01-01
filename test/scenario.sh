@@ -57,6 +57,10 @@ PY
     docs)
         printf '# The shop\n' >README.md
         ;;
+    changelog)
+        # A file that no test reads, and that is no code.
+        printf -- '- Prices are in cents.\n' >>CHANGELOG.md
+        ;;
     *)
         echo "no such scenario: $name" >&2
         exit 2
