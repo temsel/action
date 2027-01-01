@@ -45,7 +45,7 @@ inputs:
     default: ${{ github.token }}
 outputs:
   decision:
-    description: "`ALLOW`, `REVIEW` or `BLOCK`. Empty when there was no change to judge."
+    description: "`ALLOW`, `REVIEW` or `BLOCK`. Empty when there was nothing to judge: no change, or a change that no test reads."
   json:
     description: The path of a file with everything Temsel said, as JSON.
   comment-url:

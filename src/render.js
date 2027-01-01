@@ -130,13 +130,19 @@ function sentence(m) {
   if (m.reasons.some((reason) => reason.code === 'no-tests-found')) {
     return 'Temsel could not tell how the tests of this repository are run. Say it with the `run` input.';
   }
+  if (!m.decision && m.reasons.some((reason) => reason.code === 'nothing-read')) {
+    // The tests say the same as before because none of them depends on what changed.
+    return 'No test reads what this change touches, so the tests say nothing about it.';
+  }
   if (!m.decision) {
     const what = m.passed === false ? `the tests fail on ${m.on} itself` : 'the tests pass';
     return `Nothing differs from ${m.on}, so there is nothing to judge; ${what}.`;
   }
   if (m.decision !== 'ALLOW') return '';
   const parts = ['Nothing that passed is broken', 'no test was taken away or weakened'];
-  if (m.notes.every((note) => !note.startsWith('which files'))) {
+  // Said of the changed files of code, so not where there is none. A Temsel
+  // before 0.2.2 does not count them, and the sentence stays as it was.
+  if (m.notes.every((note) => !note.startsWith('which files')) && m.changed.code !== 0) {
     parts.push('every changed file of code was opened by a test');
   }
   return `${parts.slice(0, -1).join(', ')}${parts.length > 2 ? ',' : ''} and ${parts[parts.length - 1]}.`;
@@ -244,8 +250,12 @@ function annotations(result) {
       if (section.code === 'unread') {
         marks.push({ level: 'warning', file: one.name, line: null, title: 'Temsel: UNREAD', message: 'No test opened this changed file.' });
       } else if (one.file) {
+        // A name that is gone says only that: taken away, or under a new name.
+        const how = one.how === 'renamed or removed'
+          ? `A test of ${m.on} with this name is no longer here: it was renamed or removed.`
+          : `This test was ${one.how || 'changed'}.`;
         const what = section.code === 'weakened'
-          ? `This test was ${one.how || 'changed'}. As ${m.on} has it, it fails on the changed code: ${one.message}`
+          ? `${how} As ${m.on} has it, it fails on the changed code: ${one.message}`
           : `${one.name}: ${one.message}`;
         marks.push({ level: section.level, file: one.file, line: one.line, title: `Temsel: ${section.word}`, message: clip(what, 600) });
       }

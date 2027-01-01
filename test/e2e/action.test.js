@@ -84,6 +84,21 @@ test('a changed file that no test opens is said, where reads can be watched', ()
   }
 });
 
+test('a change that no test reads is given no ALLOW', () => {
+  const done = act('changelog');
+  assert.equal(done.code, 0, done.log);
+  assert.match(done.summary, /1 file, 1 line against main/);
+  if (done.outputs.decision === '') {
+    // Temsel from 0.2.2 on, where reads can be watched.
+    assert.match(done.summary, /### Temsel: nothing to judge\n\nNo test reads what this change touches/);
+    assert.doesNotMatch(done.summary, /ALLOW|Nothing differs/);
+    assert.match(done.log, /^No test reads what this change touches/m);
+  } else {
+    // An older Temsel, or a system where every test ran on the change, which is an answer.
+    assert.equal(done.outputs.decision, 'ALLOW', done.log);
+  }
+});
+
 test('what earlier steps left in the directory is not taken for the change', () => {
   const done = act('docs', {}, {
     before(repo) {

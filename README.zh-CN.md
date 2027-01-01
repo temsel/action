@@ -5,11 +5,11 @@
 在每个 PR 上给出 [Temsel](https://github.com/temsel/temsel) 的结论：`ALLOW`、`REVIEW` 或
 `BLOCK`，并说明原因。它把你的测试在“有这次改动”和“没有这次改动”两种情况下各跑一遍，
 告诉你普通的测试运行看不出来的事：这次改动**弄坏了**哪些测试，为了让测试通过而
-**削弱或删掉了**哪些测试，以及哪些被改动的文件**没有任何测试碰过**。
+**削弱或拿掉了**哪些测试，以及哪些被改动的文件**没有任何测试碰过**。
 
 > ### 👀 Temsel: REVIEW
 >
-> **WEAKENED** · 2 tests were changed, deleted or skipped, and as main has them would fail on the changed code
+> **WEAKENED** · 2 tests were changed, renamed, removed or skipped, and as main has them would fail on the changed code
 >
 > - [`tests/test_money.py::test_show_pads_cents`](test/fixture/tests/test_money.py#L5) (changed)
 >   ```
@@ -69,9 +69,10 @@ Temsel 通过查看仓库来确定测试怎么跑：pytest、`cargo test`、`go 
 
 | 结论 | 含义 |
 |---|---|
-| `ALLOW` | 原来通过的测试没有被弄坏，没有测试被删掉或削弱，每个被改动的代码文件都有测试碰过 |
+| `ALLOW` | 读到了改动内容的测试在改动上跑过：原来通过的测试没有被弄坏，没有测试被拿掉或削弱，每个被改动的代码文件都有测试碰过 |
 | `REVIEW` | 需要人看一眼：测试被改了而且按原样会失败（`WEAKENED`）、测试不见了或被跳过、测试不稳定，或者被改动的文件没有测试碰过（`UNREAD`） |
 | `BLOCK` | 没有这次改动时通过的测试现在失败了（`BROKE`），或者这次改动新加的测试失败（`NEW FAIL`） |
+| nothing to judge | 没有任何测试读到这次改动的内容（比如只改了一个 workflow 文件），测试对它说明不了什么。不给结论，这一步通过。Temsel 0.2.2 起 |
 
 每个词的含义：[What it says](https://github.com/temsel/temsel/blob/main/docs/first-run.md#what-it-says)。
 
@@ -91,7 +92,7 @@ Temsel 通过查看仓库来确定测试怎么跑：pytest、`cargo test`、`go 
 
 | 输出 | |
 |---|---|
-| `decision` | `ALLOW`、`REVIEW` 或 `BLOCK`；没有改动可判断时为空 |
+| `decision` | `ALLOW`、`REVIEW` 或 `BLOCK`；没有可判断的东西时为空：没有改动，或者没有测试读到改动的内容 |
 | `json` | 一个文件的路径，里面是 Temsel 说的全部内容，[JSON](https://github.com/temsel/temsel/blob/main/docs/first-run.md#for-a-program) 格式，给 Agent 或后面的步骤用 |
 | `comment-url` | 评论的地址（如果写了评论） |
 
