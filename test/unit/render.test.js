@@ -148,3 +148,60 @@ test('a commit is given the name a person knows', () => {
   assert.equal(result.base.name, 'develop');
   assert.equal(result.reasons[0].text, '1 test passes on develop and fails with the change');
 });
+
+test('tests that fail without the rest of the change are said, closed, under any conclusion', () => {
+  // A fix with two new tests: one fails without the fix, one passes without it too.
+  const result = said('fix');
+  assert.equal(result.decision, 'ALLOW');
+  const body = render.markdown(result, at);
+  assert.match(body, /### ✅ Temsel: ALLOW/);
+  assert.match(body, /<details>\n<summary>1 test that the change adds or edits fails without the rest of it<\/summary>\n\n- \[`tests\/test_money\.py::test_show_less_than_nothing`\]\(https:\/\/github\.com\/o\/r\/blob\/abc\/tests\/test_money\.py#L13\)\n  ```\n  AssertionError: assert '-1\.95 EUR' == '-0\.05 EUR'/);
+  // Beside a test that needs the change, one that does not is no reason to look.
+  assert.match(body, /<details>\n<summary>1 new test passes without the rest of the change too<\/summary>\n\n- `tests\/test_money\.py::test_show_nothing`/);
+  assert.doesNotMatch(body, /NO PROOF|<details open>/);
+  const log = render.text(result);
+  assert.match(log, /^proof     1 test that the change adds or edits fails without the rest of it$/m);
+  assert.match(log, /^note      1 new test passes without the rest of the change too\n    tests\/test_money\.py::test_show_nothing$/m);
+  assert.match(log, /^ALLOW: /m);
+  assert.deepEqual(render.annotations(result), []);
+});
+
+test('new tests that all pass without the rest of the change are a reason to look', () => {
+  const result = said('noproof');
+  assert.equal(result.decision, 'REVIEW');
+  const body = render.markdown(result, at);
+  assert.match(body, /### 👀 Temsel: REVIEW/);
+  assert.match(body, /<details open>\n<summary><b>NO PROOF<\/b> · 1 new test passes without the rest of the change too, and no test fails without it, so the tests do not show that the change does anything<\/summary>\n\n- `tests\/test_cart\.py::test_total_of_one`/);
+  // Said once, as the reason, and not again below.
+  assert.equal(body.match(/test_total_of_one/g).length, 1);
+  const log = render.text(result);
+  assert.match(log, /^NO PROOF  1 new test passes without the rest of the change too/m);
+  assert.match(log, /^REVIEW: 1 new test passes without the rest of the change too.*\(\d/m);
+});
+
+test('new tests that do not run without the rest of the change are a note, and long lists are cut', () => {
+  const result = said('fix');
+  const w = result.checks[0].without_change;
+  w.counts = { fail: 20, pass: 12, not_run: 3 };
+  w.fail = Array.from({ length: 20 }, (_, n) => ({ ...w.fail[0], test: `${w.fail[0].test}_${n}` }));
+  w.pass = Array.from({ length: 12 }, (_, n) => `tests/test_money.py::test_${n}`);
+  const body = render.markdown(result, at);
+  assert.match(body, /<summary>20 tests that the change adds or edits fail without the rest of it<\/summary>/);
+  assert.match(body, /… and 12 more/);
+  assert.match(body, /<summary>12 new tests pass without the rest of the change too<\/summary>/);
+  assert.match(body, /… and 4 more/);
+  assert.match(body, /Note: 3 new tests do not run without the rest of the change \(their file of tests does not load there, or they are passed over\), so nothing says whether they need it/);
+});
+
+test('an answer of a Temsel that does not ask this says nothing of it', () => {
+  const body = render.markdown(said('allow'), at) + render.text(said('weakened'));
+  assert.doesNotMatch(body, /without the rest of/);
+});
+
+test('a reason that this action has no word for is still said', () => {
+  const result = said('noproof');
+  result.reasons = [{ code: 'something-new', text: 'a thing a later Temsel found' }];
+  const body = render.markdown(result, at);
+  assert.match(body, /<b>SOMETHING NEW<\/b> · a thing a later Temsel found/);
+  assert.match(render.text(result), /^REVIEW: a thing a later Temsel found/m);
+});

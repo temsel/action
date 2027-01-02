@@ -21,7 +21,11 @@ const KINDS = {
   'base-fails': { word: 'UNKNOWN' },
   'not-run': { word: 'NOT RUN' },
   'unread': { word: 'UNREAD', level: 'warning' },
+  'new-tests-pass-without-change': { word: 'NO PROOF' },
 };
+
+// Codes that say why there is no conclusion: the sentence under the heading says it.
+const SILENT = new Set(['no-change', 'nothing-read', 'no-tests-found']);
 
 function plural(n, one, many) {
   return `${n} ${n === 1 ? one : many}`;
@@ -61,15 +65,31 @@ function model(result) {
   const reasons = Array.isArray(result.reasons) ? result.reasons : [];
   const sections = [];
   const seen = new Set();
+  // What the tests of the change say without the rest of it (Temsel 0.2.3 on).
+  const without = { fail: 0, pass: 0, not_run: 0, passing: [], failing: [] };
+  for (const check of checks) {
+    const w = check.without_change;
+    if (!w) continue;
+    for (const key of ['fail', 'pass', 'not_run']) {
+      without[key] += (w.counts && w.counts[key]) || (w[key] || []).length;
+    }
+    without.passing.push(...(w.pass || []).map(item));
+    without.failing.push(...(w.fail || []).map(item));
+  }
   for (const reason of reasons) {
-    const kind = KINDS[reason.code];
-    if (!kind) continue;
+    // A reason this action has no word for yet is still a reason: it is said under its code.
+    const known = KINDS[reason.code];
+    if (!known && (!result.decision || SILENT.has(reason.code))) continue;
+    const kind = known || { word: String(reason.code).replace(/-/g, ' ').toUpperCase() };
     const section = { code: reason.code, word: kind.word, level: kind.level || null, text: reason.text, items: [], total: 0 };
     if (!seen.has(reason.code)) {
       seen.add(reason.code);
       if (reason.code === 'unread') {
         section.items = (result.unread || []).map(item);
         section.total = section.items.length;
+      } else if (reason.code === 'new-tests-pass-without-change') {
+        section.items = without.passing;
+        section.total = without.pass;
       } else if (kind.list) {
         for (const check of checks) {
           section.items.push(...(check[kind.list] || []).map(item));
@@ -89,8 +109,21 @@ function model(result) {
   if (sum('fixed')) quiet.push(`${sum('fixed')} fixed`);
   if (sum('still_failing')) quiet.push(`${plural(sum('still_failing'), 'fails', 'fail')} on ${on} too`);
 
+  // Beside tests that need the change, new tests that do not are one more thing to know.
+  const proof = without.fail
+    ? { text: `${plural(without.fail, 'test', 'tests')} that the change adds or edits ${without.fail === 1 ? 'fails' : 'fail'} without the rest of it`, items: without.failing, total: Math.max(without.fail, without.failing.length) }
+    : null;
+  const beside = without.pass && !seen.has('new-tests-pass-without-change')
+    ? { text: `${plural(without.pass, 'new test passes', 'new tests pass')} without the rest of the change too`, items: without.passing, total: Math.max(without.pass, without.passing.length) }
+    : null;
+
   const ran = [];
   const notes = [];
+  if (without.not_run) {
+    notes.push(without.not_run === 1
+      ? '1 new test does not run without the rest of the change (its file of tests does not load there, or it is passed over), so nothing says whether it needs it'
+      : `${without.not_run} new tests do not run without the rest of the change (their file of tests does not load there, or they are passed over), so nothing says whether they need it`);
+  }
   for (const check of checks) {
     const change = check.change || {};
     const many = checks.length > 1 ? `${check.name}: ` : '';
@@ -112,6 +145,8 @@ function model(result) {
   return {
     decision: result.decision || null,
     sections,
+    proof,
+    beside,
     quiet,
     ran,
     notes,
@@ -190,6 +225,27 @@ function markdown(result, at = {}) {
     out.push('', '</details>', '');
   }
 
+  // What the tests of the change say without the rest of it: closed, for whoever wants to see it.
+  if (m.proof) {
+    out.push('<details>', `<summary>${escape(m.proof.text)}</summary>`, '');
+    for (const one of m.proof.items.slice(0, MOST)) {
+      const name = at.blob && one.file ? `[${code(one.name)}](${at.blob}/${encodeURI(one.file)}${one.line ? `#L${one.line}` : ''})` : code(one.name);
+      out.push(`- ${name}`);
+      const lines = String(one.message || '').split('\n').filter((line) => line.trim()).slice(0, 2);
+      if (lines.length) {
+        out.push('  ```', ...lines.map((line) => `  ${clip(line.replace(/```/g, "'''"), 300)}`), '  ```');
+      }
+    }
+    if (m.proof.total > MOST) out.push(`- … and ${m.proof.total - MOST} more`);
+    out.push('', '</details>', '');
+  }
+  if (m.beside) {
+    out.push('<details>', `<summary>${escape(m.beside.text)}</summary>`, '');
+    for (const one of m.beside.items.slice(0, MOST)) out.push(`- ${code(one.name)}`);
+    if (m.beside.total > MOST) out.push(`- … and ${m.beside.total - MOST} more`);
+    out.push('', '</details>', '');
+  }
+
   const foot = [...m.quiet, ...m.ran];
   for (const command of m.commands) {
     foot.push(`<code>${escape(command.run)}</code>${command.from ? ` (from ${escape(command.from)})` : ''}`);
@@ -225,6 +281,12 @@ function text(result) {
       if (one.repro && section.code !== 'weakened') out.push(`      see it: ${one.repro}`);
     }
     if (section.total > MOST) out.push(`    … and ${section.total - MOST} more`);
+  }
+  if (m.proof) out.push(`${'proof'.padEnd(9)} ${m.proof.text}`);
+  if (m.beside) {
+    out.push(`${'note'.padEnd(9)} ${m.beside.text}`);
+    for (const one of m.beside.items.slice(0, MOST)) out.push(`    ${one.name}`);
+    if (m.beside.total > MOST) out.push(`    … and ${m.beside.total - MOST} more`);
   }
   if (m.quiet.length) out.push(`${'same'.padEnd(9)} ${m.quiet.join(' · ')}`);
   for (const line of m.ran) out.push(`${'ran'.padEnd(9)} ${line.replace(/^ran /, '')}`);

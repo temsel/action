@@ -61,6 +61,47 @@ PY
         # A file that no test reads, and that is no code.
         printf -- '- Prices are in cents.\n' >>CHANGELOG.md
         ;;
+    fix)
+        # A fix with its tests: one fails without the fix, one passes without it too.
+        cat >shop/money.py <<'PY'
+def show(cents):
+    """1350 -> '13.50 EUR', -5 -> '-0.05 EUR'"""
+    sign = "-" if cents < 0 else ""
+    cents = abs(cents)
+    return f"{sign}{cents // 100}.{cents % 100:02d} EUR"
+PY
+        cat >>tests/test_money.py <<'PY'
+
+
+def test_show_less_than_nothing():
+    assert show(-5) == "-0.05 EUR"
+
+
+def test_show_nothing():
+    assert show(0) == "0.00 EUR"
+PY
+        ;;
+    noproof)
+        # The same sum, written another way, with a new test that passes without the change too.
+        cat >shop/cart.py <<'PY'
+def total(items):
+    """Sum of price times quantity, in cents."""
+    cents = 0
+    for item in items:
+        cents += item["price"] * item["quantity"]
+    return cents
+
+
+def count(items):
+    return sum(item["quantity"] for item in items)
+PY
+        cat >>tests/test_cart.py <<'PY'
+
+
+def test_total_of_one():
+    assert total(ITEMS[:1]) == 1350
+PY
+        ;;
     *)
         echo "no such scenario: $name" >&2
         exit 2
